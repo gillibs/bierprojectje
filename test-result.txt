@@ -1,0 +1,20 @@
+﻿node : node:fs:2344
+At line:1 char:1
++ node scripts/testHashDirect.js 2>&1 | Out-File -FilePath test-result. ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (node:fs:2344:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    return binding.writeFileUtf8(
+                   ^
+
+Error: EBUSY: resource busy or locked, open 'C:\school\BierProjectje\test-result.txt'
+    at Object.writeFileSync (node:fs:2344:20)
+    at main (C:\school\BierProjectje\scripts\testHashDirect.js:93:8) {
+  errno: -4082,
+  code: 'EBUSY',
+  syscall: 'open',
+  path: 'C:\\school\\BierProjectje\\test-result.txt'
+}
+
+Node.js v22.12.0

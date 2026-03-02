@@ -1,0 +1,17 @@
+{
+  "name": "BIERLEGENDS",
+  "short_name": "BIERLEGENDS",
+  "description": "Private beer-fuelled leaderboard for your legendary friend group.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050509",
+  "theme_color": "#ffcc33",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

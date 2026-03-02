@@ -1,0 +1,15 @@
+# build output
+.next/
+node_modules/
+
+# environment
+.env
+.env.local
+.env.*.local
+
+# Prisma
+prisma/dev.db
+
+# log / lock files
+*.log
+*.lock
