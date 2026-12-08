@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Check, Heart, X } from 'lucide-react';
+import { Check, Heart, Trash2, X } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -146,6 +146,27 @@ export function ActivityFeed() {
     }
   };
 
+  const deleteActivity = async (activity: Activity) => {
+    const what = activity.drink ? `${activity.user.username}'s ${activity.drink.name}` : 'this activity';
+    const extra = activity.status === 'APPROVED' ? ` ${activity.points} point(s) will be taken off ${activity.user.username}.` : '';
+    if (!confirm(`Delete ${what}?${extra} This cannot be undone.`)) return;
+    setBusy(activity.id);
+    try {
+      const res = await fetch(`/api/admin/activities/${activity.id}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || 'Failed to delete');
+        return;
+      }
+      setFeed((prev) => (prev ? { ...prev, activities: prev.activities.filter((a) => a.id !== activity.id) } : prev));
+      toast.success(data.pointsRemoved ? `Deleted, ${data.pointsRemoved} point(s) removed` : 'Deleted');
+    } catch {
+      toast.error('Network error');
+    } finally {
+      setBusy(null);
+    }
+  };
+
   if (loading) {
     return <div>Loading activities...</div>;
   }
@@ -210,6 +231,19 @@ export function ActivityFeed() {
                 <Heart className={cn('h-4 w-4', liked && 'fill-current')} />
                 <span>{activity.likes.length}</span>
               </Button>
+              {feed.isAdmin && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => deleteActivity(activity)}
+                  disabled={busy === activity.id}
+                  className="px-2 text-muted-foreground hover:text-rose-300 hover:bg-rose-500/10"
+                  aria-label="Delete activity"
+                  title="Delete (admin)"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              )}
             </div>
 
             {activity.photoUrl && (
