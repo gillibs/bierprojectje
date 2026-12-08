@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
-import { ALLOWED_PHOTO_TYPES, MAX_PHOTO_BYTES, savePhoto } from "@/lib/storage";
+import { ALLOWED_PHOTO_TYPES, MAX_PHOTO_BYTES, savePhoto, storageErrorMessage } from "@/lib/storage";
 
 /**
  * Log a drink. A photo is required; the drink starts as PENDING and only
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
       photoUrl = await savePhoto(photo);
     } catch (error) {
       console.error("Save photo error:", error);
-      return NextResponse.json({ error: "Could not save the photo" }, { status: 500 });
+      return NextResponse.json({ error: storageErrorMessage(error) }, { status: 500 });
     }
 
     const log = await prisma.drinkLog.create({

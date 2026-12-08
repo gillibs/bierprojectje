@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { ALLOWED_PHOTO_TYPES, MAX_PHOTO_BYTES, deletePhoto, savePhoto } from "@/lib/storage";
+import { ALLOWED_PHOTO_TYPES, MAX_PHOTO_BYTES, deletePhoto, savePhoto, storageErrorMessage } from "@/lib/storage";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -40,7 +40,13 @@ export async function POST(request: NextRequest, { params }: Ctx) {
       return NextResponse.json({ error: "Image is too large (max 4 MB)" }, { status: 413 });
     }
 
-    const url = await savePhoto(image, field === "iconUrl" ? "icons" : "drinks");
+    let url: string;
+    try {
+      url = await savePhoto(image, field === "iconUrl" ? "icons" : "drinks");
+    } catch (error) {
+      console.error("Save drink image error:", error);
+      return NextResponse.json({ error: storageErrorMessage(error) }, { status: 500 });
+    }
     const updated = await prisma.drink.update({ where: { id }, data: { [field]: url } });
     await deletePhoto(drink[field]);
 

@@ -83,9 +83,6 @@ export function DrinkManagement() {
   const [busy, setBusy] = useState<string | null>(null);
 
   const [newDrink, setNewDrink] = useState<Form>(EMPTY_FORM);
-  const [newImage, setNewImage] = useState<File | null>(null);
-  const [newPreview, setNewPreview] = useState<string | null>(null);
-  const newImageInput = useRef<HTMLInputElement>(null);
   const [newIcon, setNewIcon] = useState<File | null>(null);
   const [newIconPreview, setNewIconPreview] = useState<string | null>(null);
   const newIconInput = useRef<HTMLInputElement>(null);
@@ -127,16 +124,16 @@ export function DrinkManagement() {
       const drink = await res.json();
       if (newIcon) {
         const up = await uploadImage(drink.id, newIcon, 'icon');
-        if (!up.ok) toast.error(await readError(up, 'Drink created, but the icon failed'));
-      }
-      if (newImage) {
-        const up = await uploadImage(drink.id, newImage, 'photo');
-        if (!up.ok) toast.error(await readError(up, 'Drink created, but the photo failed'));
+        if (!up.ok) {
+          // Don't leave a half-made button behind: remove it and show why
+          await fetch(`/api/drinks/${drink.id}`, { method: 'DELETE' });
+          toast.error(await readError(up, 'Image upload failed'), { duration: 10000 });
+          fetchDrinks();
+          return;
+        }
       }
       toast.success(`${newDrink.name} added`);
       setNewDrink(EMPTY_FORM);
-      setNewImage(null);
-      setNewPreview(null);
       setNewIcon(null);
       setNewIconPreview(null);
       fetchDrinks();
@@ -231,7 +228,7 @@ export function DrinkManagement() {
       const res = await uploadImage(imageTarget.id, file, imageTarget.kind);
       if (!res.ok) toast.error(await readError(res, 'Upload failed'));
       else {
-        toast.success(imageTarget.kind === 'icon' ? 'Icon updated' : 'Button photo updated');
+        toast.success(imageTarget.kind === 'icon' ? 'Image updated' : 'Background photo updated');
         fetchDrinks();
       }
     } finally {
@@ -278,20 +275,6 @@ export function DrinkManagement() {
           }
         }}
       />
-      <input
-        ref={newImageInput}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          e.target.value = '';
-          if (f) {
-            setNewImage(f);
-            setNewPreview(URL.createObjectURL(f));
-          }
-        }}
-      />
 
       {/* New drink */}
       <div className="glass-panel neon-border p-4 space-y-3">
@@ -304,49 +287,31 @@ export function DrinkManagement() {
             type="button"
             onClick={() => newIconInput.current?.click()}
             className="relative flex h-16 w-16 shrink-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-xl border border-dashed border-cyan-400/40 bg-cyan-500/5 text-cyan-200 hover:bg-cyan-500/10"
-            title="Icon (PNG) instead of the emoji"
+            title="Image shown instead of the emoji"
           >
             {newIconPreview ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={newIconPreview} alt="" className="h-12 w-12 object-contain" />
-            ) : (
-              <>
-                <Smile className="h-5 w-5" />
-                <span className="text-[9px] uppercase tracking-wider">Icon</span>
-              </>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => newImageInput.current?.click()}
-            className="relative flex h-16 w-16 shrink-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-xl border border-dashed border-violet-400/40 bg-violet-500/5 text-violet-200 hover:bg-violet-500/10"
-            title="Photo that fills the whole button"
-          >
-            {newPreview ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={newPreview} alt="" className="h-full w-full object-cover" />
+              <img src={newIconPreview} alt="" className="h-full w-full object-contain p-1" />
             ) : (
               <>
                 <ImagePlus className="h-5 w-5" />
-                <span className="text-[9px] uppercase tracking-wider">Photo</span>
+                <span className="text-[9px] uppercase tracking-wider">Image</span>
               </>
             )}
           </button>
           <div className="flex-1 text-[11px] leading-snug text-muted-foreground">
-            {newIcon || newImage ? (
+            {newIcon ? (
               <button
                 className="underline"
                 onClick={() => {
-                  setNewImage(null);
-                  setNewPreview(null);
                   setNewIcon(null);
                   setNewIconPreview(null);
                 }}
               >
-                Clear images
+                Remove image
               </button>
             ) : (
-              'Optional: a PNG icon instead of the emoji, and/or a photo for the button.'
+              'Upload an image (PNG, JPG). It replaces the emoji on the button.'
             )}
           </div>
           <Button onClick={createDrink} disabled={busy === 'new' || !newDrink.name.trim()}>
@@ -434,19 +399,19 @@ export function DrinkManagement() {
                     ) : (
                       <Smile />
                     )}
-                    {drink.iconUrl ? 'Change icon' : 'Icon (PNG)'}
+                    {drink.iconUrl ? 'Change image' : 'Image'}
                   </Button>
                   {drink.iconUrl && (
                     <Button size="sm" variant="ghost" onClick={() => removeImage(drink, 'icon')} disabled={isBusy}>
-                      <X /> Icon
+                      <X /> Image
                     </Button>
                   )}
                   <Button size="sm" variant="secondary" onClick={() => pickImage(drink.id, 'photo')} disabled={isBusy}>
-                    <ImagePlus /> {drink.imageUrl ? 'Change photo' : 'Button photo'}
+                    <ImagePlus /> {drink.imageUrl ? 'Change background' : 'Background photo'}
                   </Button>
                   {drink.imageUrl && (
                     <Button size="sm" variant="ghost" onClick={() => removeImage(drink, 'photo')} disabled={isBusy}>
-                      <X /> Photo
+                      <X /> Background
                     </Button>
                   )}
                   <Button
