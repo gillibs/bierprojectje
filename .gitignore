@@ -13,3 +13,6 @@ prisma/dev.db
 # log / lock files
 *.log
 *.lock
+
+# locally stored proof photos
+uploads/

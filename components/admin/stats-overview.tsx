@@ -1,5 +1,6 @@
 'use client';
 
+import { DrinkIcon } from '@/components/ui/drink-icon';
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
@@ -9,6 +10,7 @@ interface Stats {
   popularDrink: {
     name: string;
     emoji: string;
+    iconUrl?: string | null;
     count: number;
   } | null;
 }
@@ -68,7 +70,7 @@ export function StatsOverview() {
         <CardContent>
           {stats.popularDrink ? (
             <div className="flex items-center space-x-2">
-              <span className="text-2xl">{stats.popularDrink.emoji}</span>
+              <DrinkIcon drink={stats.popularDrink} className="h-8 w-8 text-2xl" />
               <div>
                 <p className="font-semibold">{stats.popularDrink.name}</p>
                 <p className="text-sm text-muted-foreground">

@@ -1,17 +1,28 @@
 {
-  "name": "BIERLEGENDS",
-  "short_name": "BIERLEGENDS",
-  "description": "Private beer-fuelled leaderboard for your legendary friend group.",
+  "name": "Adega and Forget",
+  "short_name": "Adega",
+  "description": "Private drinking leaderboard for you and your friends.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#050509",
-  "theme_color": "#ffcc33",
+  "background_color": "#06051a",
+  "theme_color": "#06051a",
   "icons": [
     {
-      "src": "/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

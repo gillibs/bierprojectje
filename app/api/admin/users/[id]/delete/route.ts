@@ -29,6 +29,7 @@ export async function DELETE(request: Request, context: any) {
     // Delete related records
     await prisma.activityLike.deleteMany({ where: { userId: id } });
     await prisma.activity.deleteMany({ where: { userId: id } });
+    await prisma.vote.deleteMany({ where: { userId: id } });
     await prisma.drinkLog.deleteMany({ where: { userId: id } });
     await prisma.userBadge.deleteMany({ where: { userId: id } });
     await prisma.userStats.deleteMany({ where: { userId: id } });

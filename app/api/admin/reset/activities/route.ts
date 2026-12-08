@@ -15,6 +15,10 @@ export async function POST() {
     // Delete all activities
     await prisma.activity.deleteMany();
 
+    // Pending drinks can no longer be voted on without their feed item, so drop them
+    // (votes are removed automatically)
+    await prisma.drinkLog.deleteMany({ where: { status: "PENDING" } });
+
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Delete activities error:", error);

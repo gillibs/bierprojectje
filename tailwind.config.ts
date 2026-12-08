@@ -59,13 +59,31 @@ const config: Config = {
   			}
   		},
   		fontFamily: {
-  			display: [
+  			sans: [
+  				'Space Grotesk Variable',
+  				'ui-sans-serif',
   				'system-ui',
   				'sans-serif'
   			]
   		},
   		boxShadow: {
-  			'beer-glow': '0 0 30px rgba(255, 204, 51, 0.35)'
+  			neon: '0 0 24px -4px rgba(139, 92, 246, 0.65), 0 0 48px -12px rgba(34, 211, 238, 0.5)',
+  			'neon-sm': '0 0 14px -4px rgba(139, 92, 246, 0.7)',
+  			'beer-glow': '0 0 24px -4px rgba(139, 92, 246, 0.65)'
+  		},
+  		keyframes: {
+  			'float-in': {
+  				from: { opacity: '0', transform: 'translateY(8px)' },
+  				to: { opacity: '1', transform: 'translateY(0)' }
+  			},
+  			shimmer: {
+  				'0%': { backgroundPosition: '0% 50%' },
+  				'100%': { backgroundPosition: '200% 50%' }
+  			}
+  		},
+  		animation: {
+  			'float-in': 'float-in 0.35s ease-out both',
+  			shimmer: 'shimmer 6s linear infinite'
   		},
   		borderRadius: {
   			lg: 'var(--radius)',

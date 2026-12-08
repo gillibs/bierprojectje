@@ -12,8 +12,8 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-6">
       <div className="text-center">
-        <h1 className="text-2xl font-bold">Welcome, {user.username}!</h1>
-        <p className="text-muted-foreground">Log your drinks below</p>
+        <h2 className="page-title">Cheers, {user.username}!</h2>
+        <p className="page-subtitle">Tap a drink and snap the proof</p>
       </div>
       <DrinkButtons />
     </div>

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Beer, Crown, Flame, ListOrdered, User, Settings, LogOut } from 'lucide-react';
+import { Beer, Crown, ListOrdered, User, Settings, LogOut } from 'lucide-react';
 import clsx from 'clsx';
 import { useEffect, useState } from 'react';
 
@@ -46,8 +46,8 @@ export function MainNav() {
   const links = isAdmin ? [...baseLinks, { href: '/admin', label: 'Admin', icon: Settings }] : baseLinks;
 
   return (
-    <nav className="fixed bottom-2 left-0 right-0 flex justify-center z-40">
-      <div className="glass-panel flex items-center justify-between gap-1 px-3 py-2 max-w-md w-full mx-3">
+    <nav className="fixed bottom-3 left-0 right-0 flex justify-center z-40 pb-[env(safe-area-inset-bottom)]">
+      <div className="glass-panel !bg-[#0d0b26]/80 flex items-center justify-between gap-1 px-2 py-2 max-w-md w-full mx-3">
         {links.map((link) => {
           const Icon = link.icon;
           const active =
@@ -57,25 +57,21 @@ export function MainNav() {
               key={link.href}
               href={link.href}
               className={clsx(
-                'flex flex-col items-center justify-center flex-1 gap-0.5 rounded-xl py-1 text-xs transition-colors',
-                active ? 'bg-yellow-400/15 text-yellow-300' : 'text-neutral-400 hover:text-yellow-200'
+                'relative flex flex-col items-center justify-center flex-1 gap-0.5 rounded-xl py-1.5 text-xs transition-all',
+                active
+                  ? 'bg-violet-500/15 text-cyan-200 shadow-neon-sm'
+                  : 'text-muted-foreground hover:text-cyan-100 hover:bg-white/[0.04]'
               )}
             >
-              <Icon className={clsx('h-5 w-5', active && 'fill-yellow-300/10')} />
+              {active && <span className="absolute -top-2 h-1 w-6 rounded-full neon-gradient shadow-neon-sm" />}
+              <Icon className="h-5 w-5" />
               <span className="text-[10px] font-medium uppercase tracking-wide">{link.label}</span>
             </Link>
           );
         })}
-        <Link
-          href="/leaderboard"
-          className="ml-1 flex items-center justify-center rounded-xl px-2 py-1.5 bg-gradient-to-br from-yellow-400 to-orange-500 shadow-beer-glow text-xs font-bold text-black"
-        >
-          <Flame className="h-4 w-4 mr-1" />
-          <span>Top</span>
-        </Link>
         <button
           onClick={handleLogout}
-          className="ml-1 flex items-center justify-center rounded-xl px-2 py-1.5 bg-red-500/20 hover:bg-red-500/30 transition-colors text-xs font-bold text-red-300"
+          className="ml-1 flex items-center justify-center rounded-xl px-2.5 py-2 text-muted-foreground hover:bg-rose-500/15 hover:text-rose-300 transition-colors"
           title="Logout"
         >
           <LogOut className="h-4 w-4" />

@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { ALLOWED_PHOTO_TYPES, MAX_PHOTO_BYTES, savePhoto } from "@/lib/storage";
 
+/**
+ * Log a drink. A photo is required; the drink starts as PENDING and only
+ * earns points once friends approve it (see /api/drinks/log/[id]/vote).
+ */
 export async function POST(request: NextRequest) {
   try {
     const user = await getCurrentUser();
@@ -9,123 +14,64 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { drinkId } = await request.json();
-
-    if (!drinkId) {
-      return NextResponse.json({ error: "Drink ID required" }, { status: 400 });
+    let form: FormData;
+    try {
+      form = await request.formData();
+    } catch {
+      return NextResponse.json({ error: "Send the drink as a form with a photo" }, { status: 400 });
     }
 
-    const drink = await prisma.drink.findUnique({
-      where: { id: drinkId },
-    });
+    const drinkId = form.get("drinkId");
+    const photo = form.get("photo");
 
+    if (typeof drinkId !== "string" || !drinkId) {
+      return NextResponse.json({ error: "Drink ID required" }, { status: 400 });
+    }
+    if (!(photo instanceof File) || photo.size === 0) {
+      return NextResponse.json({ error: "A photo is required as proof" }, { status: 400 });
+    }
+    if (!ALLOWED_PHOTO_TYPES[photo.type]) {
+      return NextResponse.json({ error: "Photo must be a JPG, PNG or WebP image" }, { status: 400 });
+    }
+    if (photo.size > MAX_PHOTO_BYTES) {
+      return NextResponse.json({ error: "Photo is too large (max 4 MB)" }, { status: 413 });
+    }
+
+    const drink = await prisma.drink.findUnique({ where: { id: drinkId } });
     if (!drink || !drink.active) {
       return NextResponse.json({ error: "Drink not found" }, { status: 404 });
     }
 
-    // Create drink log
-    await prisma.drinkLog.create({
+    let photoUrl: string;
+    try {
+      photoUrl = await savePhoto(photo);
+    } catch (error) {
+      console.error("Save photo error:", error);
+      return NextResponse.json({ error: "Could not save the photo" }, { status: 500 });
+    }
+
+    const log = await prisma.drinkLog.create({
       data: {
         userId: user.id,
         drinkId,
         points: drink.points,
+        status: "PENDING",
+        photoUrl,
       },
     });
 
-    // Create activity
     await prisma.activity.create({
       data: {
         userId: user.id,
         drinkId,
         points: drink.points,
+        drinkLogId: log.id,
       },
     });
 
-    // Update user stats
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const lastDrink = user.stats?.lastDrinkDate;
-    const isNewDay = !lastDrink || lastDrink < today;
-
-    await prisma.userStats.upsert({
-      where: { userId: user.id },
-      update: {
-        totalPoints: { increment: drink.points },
-        streak: isNewDay ? { increment: 1 } : undefined,
-        longestStreak: isNewDay && (user.stats?.streak || 0) + 1 > (user.stats?.longestStreak || 0)
-          ? (user.stats?.streak || 0) + 1
-          : undefined,
-        lastDrinkDate: new Date(),
-      },
-      create: {
-        userId: user.id,
-        totalPoints: drink.points,
-        streak: 1,
-        longestStreak: 1,
-        lastDrinkDate: new Date(),
-      },
-    });
-
-    // Check for badges
-    await checkAndAwardBadges(user.id);
-
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, status: "PENDING" });
   } catch (error) {
     console.error("Log drink error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-  }
-}
-
-async function checkAndAwardBadges(userId: string) {
-  const stats = await prisma.userStats.findUnique({
-    where: { userId },
-  });
-
-  if (!stats) return;
-
-  const badges = await prisma.badge.findMany();
-
-  for (const badge of badges) {
-    const hasBadge = await prisma.userBadge.findUnique({
-      where: { userId_badgeId: { userId, badgeId: badge.id } },
-    });
-
-    if (hasBadge) continue;
-
-    let shouldAward = false;
-
-    if (badge.name === "Beginner Drinker" && stats.totalPoints >= 10) {
-      shouldAward = true;
-    } else if (badge.name === "Beer Enjoyer" && stats.totalPoints >= 50) {
-      shouldAward = true;
-    } else if (badge.name === "Beer Legend" && stats.totalPoints >= 100) {
-      shouldAward = true;
-    } else if (badge.name === "Funnel King") {
-      const trechterLogs = await prisma.drinkLog.count({
-        where: {
-          userId,
-          drink: { name: "Trechter" },
-        },
-      });
-      if (trechterLogs >= 5) shouldAward = true;
-    } else if (badge.name === "Shoe Warrior") {
-      const shoeyLogs = await prisma.drinkLog.count({
-        where: {
-          userId,
-          drink: { name: "Shoey" },
-        },
-      });
-      if (shoeyLogs >= 1) shouldAward = true;
-    }
-
-    if (shouldAward) {
-      await prisma.userBadge.create({
-        data: {
-          userId,
-          badgeId: badge.id,
-        },
-      });
-    }
   }
 }

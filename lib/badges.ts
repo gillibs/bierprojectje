@@ -1,105 +1,67 @@
 import { prisma } from "./prisma";
 
-const BADGE_CONFIG = {
-  BEGINNER_DRINKER: {
-    name: "Beginner Drinker",
-    description: "Logged 10 drinks. A modest start.",
-    icon: "🍺"
-  },
-  BEER_ENJOYER: {
-    name: "Beer Enjoyer",
-    description: "Logged 50 drinks. Now we're talking.",
-    icon: "🍻"
-  },
-  BEER_LEGEND: {
-    name: "Beer Legend",
-    description: "Logged 100 drinks. The stuff of myths.",
-    icon: "🏆"
-  },
-  FUNNEL_KING: {
-    name: "Funnel King",
-    description: "Completed 5 Trechters.",
-    icon: "🌀"
-  },
-  SHOE_WARRIOR: {
-    name: "Shoe Warrior",
-    description: "Completed your first Shoey.",
-    icon: "👟"
-  }
-} as const;
+const GENERAL_BADGES = [
+  { name: "Beginner Drinker", description: "10 approved drinks. A modest start.", icon: "🍺", total: 10 },
+  { name: "Beer Enjoyer", description: "50 approved drinks. Now we're talking.", icon: "🍻", total: 50 },
+  { name: "Beer Legend", description: "100 approved drinks. The stuff of myths.", icon: "🏆", total: 100 },
+] as const;
 
+const FUNNEL_NAMES = ["funnel", "trechter"];
+
+/**
+ * Award badges based on APPROVED drinks only.
+ * Covers the general badges above, "Funnel King" / "Shoe Warrior",
+ * and the per-drink threshold badges created by the seed script.
+ */
 export async function checkAndAwardBadges(userId: string) {
-  const [stats, allDrinks, userBadges] = await Promise.all([
-    prisma.userStats.findUnique({ where: { userId } }),
+  const [allDrinks, userBadges, drinkCounts, thresholdBadges] = await Promise.all([
     prisma.drink.findMany(),
-    prisma.userBadge.findMany({
-      where: { userId },
-      include: { badge: true }
-    })
+    prisma.userBadge.findMany({ where: { userId }, include: { badge: true } }),
+    prisma.drinkLog.groupBy({
+      by: ["drinkId"],
+      where: { userId, status: "APPROVED" },
+      _count: { _all: true },
+    }),
+    prisma.badge.findMany({ where: { drinkId: { not: null }, threshold: { not: null } } }),
   ]);
 
-  if (!stats) return;
-
+  const owned = new Set(userBadges.map((ub) => ub.badgeId));
   const ownedNames = new Set(userBadges.map((ub) => ub.badge.name));
-
-  const drinkCounts = await prisma.drinkLog.groupBy({
-    by: ["drinkId"],
-    where: { userId },
-    _count: { _all: true }
-  });
+  const countFor = (drinkId: string | undefined) =>
+    drinkId ? drinkCounts.find((d) => d.drinkId === drinkId)?._count._all ?? 0 : 0;
 
   const totalDrinks = drinkCounts.reduce((sum, d) => sum + d._count._all, 0);
-
-  const trechter = allDrinks.find((d) => d.name.toLowerCase() === "trechter");
+  const funnel = allDrinks.find((d) => FUNNEL_NAMES.includes(d.name.toLowerCase()));
   const shoey = allDrinks.find((d) => d.name.toLowerCase() === "shoey");
 
-  const trechterCount =
-    trechter?.id &&
-    drinkCounts.find((d) => d.drinkId === trechter.id)?._count._all;
-
-  const shoeyCount =
-    shoey?.id &&
-    drinkCounts.find((d) => d.drinkId === shoey.id)?._count._all;
-
-  const toCreate: { config: (typeof BADGE_CONFIG)[keyof typeof BADGE_CONFIG] }[] = [];
-
-  if (totalDrinks >= 10 && !ownedNames.has(BADGE_CONFIG.BEGINNER_DRINKER.name)) {
-    toCreate.push({ config: BADGE_CONFIG.BEGINNER_DRINKER });
+  const named: { name: string; description: string; icon: string }[] = [];
+  for (const b of GENERAL_BADGES) {
+    if (totalDrinks >= b.total) named.push(b);
   }
-  if (totalDrinks >= 50 && !ownedNames.has(BADGE_CONFIG.BEER_ENJOYER.name)) {
-    toCreate.push({ config: BADGE_CONFIG.BEER_ENJOYER });
+  if (countFor(funnel?.id) >= 5) {
+    named.push({ name: "Funnel King", description: "Completed 5 funnels.", icon: "🌀" });
   }
-  if (totalDrinks >= 100 && !ownedNames.has(BADGE_CONFIG.BEER_LEGEND.name)) {
-    toCreate.push({ config: BADGE_CONFIG.BEER_LEGEND });
-  }
-  if ((trechterCount ?? 0) >= 5 && !ownedNames.has(BADGE_CONFIG.FUNNEL_KING.name)) {
-    toCreate.push({ config: BADGE_CONFIG.FUNNEL_KING });
-  }
-  if ((shoeyCount ?? 0) >= 1 && !ownedNames.has(BADGE_CONFIG.SHOE_WARRIOR.name)) {
-    toCreate.push({ config: BADGE_CONFIG.SHOE_WARRIOR });
+  if (countFor(shoey?.id) >= 1) {
+    named.push({ name: "Shoe Warrior", description: "Completed your first shoey.", icon: "👟" });
   }
 
-  if (!toCreate.length) return;
-
-  for (const { config } of toCreate) {
-    let badge = await prisma.badge.findUnique({ where: { name: config.name } });
-    if (!badge) {
-      badge = await prisma.badge.create({
-        data: {
-          name: config.name,
-          description: config.description,
-          icon: config.icon
-        }
-      });
-    }
-
-    await prisma.userBadge.create({
-      data: {
-        userId,
-        badgeId: badge.id
-      }
+  for (const config of named) {
+    if (ownedNames.has(config.name)) continue;
+    const badge = await prisma.badge.upsert({
+      where: { name: config.name },
+      update: {},
+      create: config,
     });
+    if (owned.has(badge.id)) continue;
+    await prisma.userBadge.create({ data: { userId, badgeId: badge.id } });
+    owned.add(badge.id);
+  }
+
+  for (const badge of thresholdBadges) {
+    if (owned.has(badge.id)) continue;
+    if (countFor(badge.drinkId ?? undefined) >= (badge.threshold ?? Infinity)) {
+      await prisma.userBadge.create({ data: { userId, badgeId: badge.id } });
+      owned.add(badge.id);
+    }
   }
 }
-
-

@@ -1,62 +1,53 @@
 import { prisma } from "./prisma";
 
-export async function updateStatsForDrink(userId: string, drinkId: string, points: number) {
-  const today = new Date();
-  const todayDateOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-
-  const existing = await prisma.userStats.findUnique({ where: { userId } });
-
-  let streak = 1;
-  let longestStreak = 1;
-  let totalPoints = points;
-  let lastDrinkDate: Date | null = todayDateOnly;
-
-  if (existing) {
-    totalPoints = existing.totalPoints + points;
-    longestStreak = existing.longestStreak;
-
-    if (existing.lastDrinkDate) {
-      const last = new Date(
-        existing.lastDrinkDate.getFullYear(),
-        existing.lastDrinkDate.getMonth(),
-        existing.lastDrinkDate.getDate()
-      );
-      const diffDays = Math.floor((todayDateOnly.getTime() - last.getTime()) / (1000 * 60 * 60 * 24));
-
-      if (diffDays === 0) {
-        streak = existing.streak;
-      } else if (diffDays === 1) {
-        streak = existing.streak + 1;
-      } else {
-        streak = 1;
-      }
-    } else {
-      streak = 1;
-    }
-
-    if (streak > longestStreak) {
-      longestStreak = streak;
-    }
-
-    await prisma.userStats.update({
-      where: { userId },
-      data: {
-        totalPoints,
-        streak,
-        longestStreak,
-        lastDrinkDate: todayDateOnly
-      }
-    });
-  } else {
-    await prisma.userStats.create({
-      data: {
-        userId,
-        totalPoints,
-        streak,
-        longestStreak,
-        lastDrinkDate: todayDateOnly
-      }
-    });
-  }
+function dayOnly(d: Date) {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
+/**
+ * Add points for an approved drink and update the streak.
+ * `drankAt` is when the drink was logged (not when it was approved),
+ * so a drink approved the next morning still counts for the right day.
+ */
+export async function updateStatsForDrink(userId: string, points: number, drankAt: Date = new Date()) {
+  const drinkDay = dayOnly(drankAt);
+  const existing = await prisma.userStats.findUnique({ where: { userId } });
+
+  if (!existing) {
+    await prisma.userStats.create({
+      data: { userId, totalPoints: points, streak: 1, longestStreak: 1, lastDrinkDate: drinkDay },
+    });
+    return;
+  }
+
+  let streak = existing.streak;
+  let lastDrinkDate = existing.lastDrinkDate;
+
+  if (!existing.lastDrinkDate) {
+    streak = 1;
+    lastDrinkDate = drinkDay;
+  } else {
+    const last = dayOnly(existing.lastDrinkDate);
+    const diffDays = Math.round((drinkDay.getTime() - last.getTime()) / (1000 * 60 * 60 * 24));
+    if (diffDays === 1) {
+      streak = existing.streak + 1;
+      lastDrinkDate = drinkDay;
+    } else if (diffDays > 1) {
+      streak = 1;
+      lastDrinkDate = drinkDay;
+    } else if (diffDays === 0 && existing.streak === 0) {
+      streak = 1;
+    }
+    // diffDays <= 0: same day or an older drink approved late -> streak unchanged
+  }
+
+  await prisma.userStats.update({
+    where: { userId },
+    data: {
+      totalPoints: { increment: points },
+      streak,
+      longestStreak: Math.max(existing.longestStreak, streak),
+      lastDrinkDate,
+    },
+  });
+}

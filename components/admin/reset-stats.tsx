@@ -10,7 +10,7 @@ export function ResetStats() {
   const [loading, setLoading] = useState<string | null>(null);
 
   const resetAllStats = async () => {
-    if (!confirm('Weet je zeker dat je ALLE stats wilt resetten? Dit kan niet ongedaan worden gemaakt!')) {
+    if (!confirm('Are you sure you want to reset ALL stats? This cannot be undone!')) {
       return;
     }
 
@@ -21,7 +21,7 @@ export function ResetStats() {
       });
 
       if (res.ok) {
-        toast.success('Alle stats gereset!');
+        toast.success('All stats reset!');
       } else {
         toast.error('Fout bij resetten stats');
       }
@@ -33,7 +33,7 @@ export function ResetStats() {
   };
 
   const resetAllStreaks = async () => {
-    if (!confirm('Weet je zeker dat je alle streaks wilt resetten?')) {
+    if (!confirm('Are you sure you want to reset all streaks?')) {
       return;
     }
 
@@ -44,7 +44,7 @@ export function ResetStats() {
       });
 
       if (res.ok) {
-        toast.success('Alle streaks gereset!');
+        toast.success('All streaks reset!');
       } else {
         toast.error('Fout bij resetten streaks');
       }
@@ -56,7 +56,7 @@ export function ResetStats() {
   };
 
   const resetAllBadges = async () => {
-    if (!confirm('Weet je zeker dat je alle badges wilt verwijderen?')) {
+    if (!confirm('Are you sure you want to delete all badges?')) {
       return;
     }
 
@@ -67,9 +67,9 @@ export function ResetStats() {
       });
 
       if (res.ok) {
-        toast.success('Alle badges verwijderd!');
+        toast.success('All badges deleted!');
       } else {
-        toast.error('Fout bij verwijderen badges');
+        toast.error('Failed to delete badges');
       }
     } catch (error) {
       toast.error('Network error');
@@ -79,7 +79,7 @@ export function ResetStats() {
   };
 
   const resetAllActivities = async () => {
-    if (!confirm('Weet je zeker dat je alle activiteiten wilt verwijderen?')) {
+    if (!confirm('Are you sure you want to delete all activities? Drinks still waiting for votes will be removed too.')) {
       return;
     }
 
@@ -90,9 +90,9 @@ export function ResetStats() {
       });
 
       if (res.ok) {
-        toast.success('Alle activiteiten verwijderd!');
+        toast.success('All activities deleted!');
       } else {
-        toast.error('Fout bij verwijderen activiteiten');
+        toast.error('Failed to delete activities');
       }
     } catch (error) {
       toast.error('Network error');
@@ -103,19 +103,19 @@ export function ResetStats() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center space-x-2 text-red-500">
+      <div className="flex items-center space-x-2 rounded-xl border border-rose-400/30 bg-rose-500/10 p-3 text-rose-300">
         <AlertTriangle className="h-5 w-5" />
-        <p className="text-sm font-medium">Let op: Deze acties kunnen niet ongedaan worden gemaakt!</p>
+        <p className="text-sm font-medium">Careful: these actions cannot be undone!</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Card>
           <CardHeader>
-            <CardTitle>Reset Alle Stats</CardTitle>
+            <CardTitle>Reset All Stats</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground mb-4">
-              Reset alle punten, streaks, en drink logs voor alle gebruikers.
+              Reset all points, streaks, drink logs and photos for all users.
             </p>
             <Button
               variant="destructive"
@@ -123,18 +123,18 @@ export function ResetStats() {
               disabled={loading === 'all'}
               className="w-full"
             >
-              {loading === 'all' ? 'Resetting...' : 'Reset Alle Stats'}
+              {loading === 'all' ? 'Resetting...' : 'Reset All Stats'}
             </Button>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Reset Alle Streaks</CardTitle>
+            <CardTitle>Reset All Streaks</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground mb-4">
-              Reset alleen de huidige streaks voor alle gebruikers.
+              Only reset the current streaks for all users.
             </p>
             <Button
               variant="destructive"
@@ -149,11 +149,11 @@ export function ResetStats() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Verwijder Alle Badges</CardTitle>
+            <CardTitle>Delete All Badges</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground mb-4">
-              Verwijder alle verdiende badges van alle gebruikers.
+              Delete all earned badges from all users.
             </p>
             <Button
               variant="destructive"
@@ -161,18 +161,18 @@ export function ResetStats() {
               disabled={loading === 'badges'}
               className="w-full"
             >
-              {loading === 'badges' ? 'Deleting...' : 'Verwijder Badges'}
+              {loading === 'badges' ? 'Deleting...' : 'Delete Badges'}
             </Button>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Verwijder Alle Activiteiten</CardTitle>
+            <CardTitle>Delete All Activities</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground mb-4">
-              Verwijder alle drink activiteiten en likes.
+              Delete all drink activities and likes.
             </p>
             <Button
               variant="destructive"
@@ -180,7 +180,7 @@ export function ResetStats() {
               disabled={loading === 'activities'}
               className="w-full"
             >
-              {loading === 'activities' ? 'Deleting...' : 'Verwijder Activiteiten'}
+              {loading === 'activities' ? 'Deleting...' : 'Delete Activities'}
             </Button>
           </CardContent>
         </Card>

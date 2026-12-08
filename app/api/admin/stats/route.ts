@@ -9,11 +9,12 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
-    const totalDrinks = await prisma.drinkLog.count();
+    const totalDrinks = await prisma.drinkLog.count({ where: { status: "APPROVED" } });
     const totalUsers = await prisma.user.count();
 
     const popularDrink = await prisma.drinkLog.groupBy({
       by: ['drinkId'],
+      where: { status: 'APPROVED' },
       _count: { drinkId: true },
       orderBy: { _count: { drinkId: 'desc' } },
       take: 1,
@@ -28,6 +29,7 @@ export async function GET() {
         popularDrinkData = {
           name: drink.name,
           emoji: drink.emoji,
+          iconUrl: drink.iconUrl,
           count: popularDrink[0]._count.drinkId,
         };
       }

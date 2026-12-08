@@ -4,16 +4,17 @@ import { useEffect, useState } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { DrinkIcon } from '@/components/ui/drink-icon';
 
 interface User {
   id: string;
   username: string;
-  avatar?: string;
+  avatar?: string | null;
   stats?: {
     totalPoints: number;
     streak: number;
     longestStreak: number;
-  };
+  } | null;
 }
 
 interface UserBadge {
@@ -28,9 +29,11 @@ interface Activity {
   id: string;
   points: number;
   createdAt: string;
+  status?: 'PENDING' | 'APPROVED' | 'REJECTED';
   drink?: {
     name: string;
     emoji: string;
+    iconUrl?: string | null;
   };
 }
 
@@ -62,78 +65,82 @@ export function ProfileView({ user }: { user: User }) {
     }
   };
 
+  const stats = [
+    { label: 'Points', value: user.stats?.totalPoints || 0 },
+    { label: 'Streak', value: `${user.stats?.streak || 0}d` },
+    { label: 'Best', value: `${user.stats?.longestStreak || 0}d` },
+    { label: 'Badges', value: badges.length },
+  ];
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-center space-x-4">
-        <Avatar className="h-20 w-20">
-          <AvatarImage src={user.avatar} />
-          <AvatarFallback className="text-2xl">{user.username[0].toUpperCase()}</AvatarFallback>
+    <div className="space-y-5">
+      <div className="glass-panel neon-border flex items-center gap-4 p-5">
+        <Avatar className="h-20 w-20 ring-2 ring-violet-400/60 shadow-neon">
+          <AvatarImage src={user.avatar ?? undefined} />
+          <AvatarFallback className="neon-gradient text-3xl font-bold text-white">
+            {user.username[0].toUpperCase()}
+          </AvatarFallback>
         </Avatar>
-        <div>
-          <h1 className="text-2xl font-bold">{user.username}</h1>
-          <p className="text-muted-foreground">Total Points: {user.stats?.totalPoints || 0}</p>
+        <div className="min-w-0">
+          <h2 className="truncate text-2xl font-bold">{user.username}</h2>
+          <p className="text-3xl font-bold neon-text leading-tight">{user.stats?.totalPoints || 0} pts</p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Current Streak</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold">{user.stats?.streak || 0} days</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Longest Streak</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold">{user.stats?.longestStreak || 0} days</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Badges Earned</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold">{badges.length}</p>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-4 gap-2">
+        {stats.map((s) => (
+          <div key={s.label} className="glass-panel flex flex-col items-center py-3">
+            <span className="text-lg font-bold">{s.value}</span>
+            <span className="text-[10px] uppercase tracking-widest text-muted-foreground">{s.label}</span>
+          </div>
+        ))}
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Badges</CardTitle>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Badges</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-wrap gap-2">
-            {badges.map((userBadge, index) => (
-              <Badge key={index} variant="secondary" className="flex items-center space-x-1">
-                <span>{userBadge.badge.icon}</span>
-                <span>{userBadge.badge.name}</span>
-              </Badge>
-            ))}
-          </div>
+          {badges.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No badges yet. Keep drinking (responsibly).</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {badges.map((userBadge, index) => (
+                <Badge key={index} variant="secondary" className="flex items-center gap-1 py-1" title={userBadge.badge.description}>
+                  <span>{userBadge.badge.icon}</span>
+                  <span>{userBadge.badge.name}</span>
+                </Badge>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Recent Activity</CardTitle>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Recent activity</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-2">
+          <div className="divide-y divide-white/5">
+            {activities.length === 0 && <p className="text-sm text-muted-foreground">Nothing logged yet.</p>}
             {activities.slice(0, 10).map((activity) => (
-              <div key={activity.id} className="flex items-center space-x-2 text-sm">
+              <div key={activity.id} className="flex items-center gap-2 py-2 text-sm">
                 {activity.drink && (
                   <>
-                    <span>{activity.drink.emoji}</span>
-                    <span>Drank {activity.drink.name}</span>
-                    <span className="text-muted-foreground">(+{activity.points})</span>
+                    <DrinkIcon drink={activity.drink} className="h-6 w-6 text-lg" />
+                    <span className="flex-1 truncate">{activity.drink.name}</span>
+                    {activity.status === 'PENDING' && (
+                      <span className="status-pill bg-cyan-400/15 text-cyan-200 border border-cyan-300/30">voting</span>
+                    )}
+                    {activity.status === 'REJECTED' && (
+                      <span className="status-pill bg-rose-500/15 text-rose-300 border border-rose-400/30">fake</span>
+                    )}
+                    <span className={activity.status === 'REJECTED' ? 'text-muted-foreground line-through' : 'font-semibold text-violet-200'}>
+                      +{activity.points}
+                    </span>
                   </>
                 )}
-                <span className="text-muted-foreground">
+                <span className="w-20 text-right text-xs text-muted-foreground">
                   {new Date(activity.createdAt).toLocaleDateString()}
                 </span>
               </div>

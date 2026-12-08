@@ -1,8 +1,8 @@
 import jwt from "jsonwebtoken";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { prisma } from "./prisma";
 
-const JWT_COOKIE_NAME = "bierlegends_token";
+const JWT_COOKIE_NAME = "adega_token";
 const JWT_EXPIRES_DAYS = 7;
 
 export type JWTPayload = {
@@ -33,18 +33,7 @@ export function verifyToken(token: string): JWTPayload | null {
 
 export async function getCurrentUser() {
   const cookieStore = await cookies();
-  let token: string | undefined | null;
-
-  if (cookieStore && typeof (cookieStore as any).get === "function") {
-    token = (cookieStore as any).get(JWT_COOKIE_NAME)?.value;
-  } else {
-    const cookieHeader = headers().get("cookie") || "";
-    const match = cookieHeader
-      .split(";")
-      .map((s) => s.trim())
-      .find((s) => s.startsWith(`${JWT_COOKIE_NAME}=`));
-    token = match ? match.split("=")[1] : null;
-  }
+  const token = cookieStore.get(JWT_COOKIE_NAME)?.value;
   if (!token) return null;
 
   const payload = verifyToken(token);
